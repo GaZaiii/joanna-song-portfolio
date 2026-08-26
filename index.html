@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="摄影师 Joanna Song 的个人介绍与精选作品入口。" />
+    <title>JOANNA SONG / PHOTOGRAPHER</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-theme="paper" class="intro-active">
+    <section class="intro-stage" id="intro-stage" aria-label="Joanna Song 影像序章">
+      <video id="intro-video" class="intro-video" autoplay muted playsinline preload="auto">
+        <source src="assets/intro.mp4" type="video/mp4" />
+      </video>
+      <div class="intro-wash" aria-hidden="true"></div>
+      <div class="intro-caption"><span>JOANNA SONG</span><small>IMAGE ARCHIVE / 2026</small></div>
+      <button class="intro-skip" id="intro-skip" type="button">跳过序章 <span aria-hidden="true">→</span></button>
+    </section>
+    <!--
+      THESIS: 在一页内先认识摄影师，再用可拖拽的横向档案进入作品。
+      OWN-WORLD: 私人藏馆档案页，墨绿、象牙、古铜金与酒红构成一张有历史感的摄影联络表。
+      STORY: 访客看见摄影师、理解关注的主题、选择一个项目并联系合作。
+      FIRST VIEWPORT: 顶部身份与主题色，中央头像和介绍，底部横向作品入口。
+      FORM: private image archive, direction seed 01e8fea4 candidate 6; signature interaction is draggable gallery browsing plus project reveal.
+      FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+    -->
+    <main class="site-shell">
+      <header class="topbar">
+        <a class="wordmark" href="mailto:JoannaSoong@outlook.com" aria-label="发送邮件给 Joanna Song">
+          <span class="wordmark-mark">JS</span>
+          <span class="wordmark-copy"><strong>JOANNA SONG</strong><small>PRIVATE IMAGE ARCHIVE</small></span>
+        </a>
+
+        <div class="theme-control" aria-label="选择页面主题色">
+          <span class="theme-label">主题</span>
+          <div class="theme-options" role="group" aria-label="主题色">
+            <button class="theme-swatch is-active" type="button" data-theme="paper" aria-label="朱砂纸页" aria-pressed="true"><span></span></button>
+            <button class="theme-swatch" type="button" data-theme="darkroom" aria-label="暗房苔绿" aria-pressed="false"><span></span></button>
+            <button class="theme-swatch" type="button" data-theme="midnight" aria-label="午夜蓝" aria-pressed="false"><span></span></button>
+            <button class="theme-swatch" type="button" data-theme="mist" aria-label="柔雾粉" aria-pressed="false"><span></span></button>
+          </div>
+          <span class="theme-name" id="theme-name" aria-live="polite">朱砂纸页</span>
+        </div>
+        <button class="upload-open" id="upload-open" type="button"><span>管理档案</span><b aria-hidden="true">↗</b></button>
+      </header>
+
+      <section class="profile" aria-labelledby="profile-title">
+        <div class="portrait" role="img" aria-label="摄影师个人头像占位，待替换为真实照片">
+          <span>YOUR PORTRAIT</span>
+          <small>请替换为你的头像</small>
+        </div>
+
+        <div class="profile-copy">
+          <h1 id="profile-title">我拍摄人与人之间，<br /><em>尚未说出口的情绪。</em></h1>
+          <p>我是 Joanna Song，一位摄影师。我用肖像与纪实影像保存关系、时间和现场留下的细微变化。</p>
+          <div class="profile-meta">
+          <span>肖像 · 纪实 · 艺术项目</span>
+          <a href="mailto:JoannaSoong@outlook.com">JoannaSoong@outlook.com</a>
+        </div>
+        <a class="profile-link" href="#works">进入作品档案 <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <section class="works" id="works" aria-labelledby="works-title">
+        <div class="works-heading">
+          <div><h2 id="works-title">选择一个故事</h2></div>
+          <div class="works-tools"><p id="gallery-hint">拖动或滚动浏览</p><button type="button" id="gallery-next" aria-label="浏览下一个作品">→</button></div>
+        </div>
+        <div class="project-track" id="project-track"></div>
+        <div class="gallery-status"><span id="gallery-count">01 — 04</span><span class="gallery-line"><i id="gallery-progress"></i></span><span>ARCHIVE / 2026</span></div>
+      </section>
+    </main>
+    <div class="scroll-tail" aria-hidden="true"></div>
+
+    <dialog class="project-dialog" id="project-dialog" aria-labelledby="dialog-title">
+      <button class="dialog-close" type="button" aria-label="关闭项目">关闭</button>
+      <div class="dialog-visual" id="dialog-visual" role="img"></div>
+      <div class="dialog-slideshow" id="dialog-slideshow" hidden>
+        <button type="button" id="dialog-prev" aria-label="上一张照片">←</button>
+        <span id="dialog-counter" aria-live="polite"></span>
+        <button type="button" id="dialog-next" aria-label="下一张照片">→</button>
+      </div>
+      <div class="dialog-copy">
+        <span id="dialog-meta"></span>
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-description"></p>
+        <small>项目图片与完整策划内容待替换</small>
+        <div class="dialog-actions" id="dialog-actions" hidden>
+          <button type="button" id="dialog-edit">编辑项目</button>
+          <button type="button" id="dialog-delete">删除项目</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="edit-dialog" id="edit-dialog" aria-labelledby="edit-title">
+      <button class="dialog-close" id="edit-close" type="button" aria-label="关闭编辑">关闭</button>
+      <form class="edit-form" id="edit-form">
+        <span class="upload-kicker">EDIT PROJECT</span>
+        <h2 id="edit-title">编辑项目</h2>
+        <input name="id" type="hidden" />
+        <label>项目标题<input name="title" required maxlength="80" /></label>
+        <label>项目说明<textarea name="description" required maxlength="500"></textarea></label>
+        <label>年份 / 类型<input name="meta" required maxlength="60" /></label>
+        <label>上传密钥（如果服务端已设置）<input name="uploadKey" type="password" autocomplete="off" /></label>
+        <fieldset class="cover-picker">
+          <legend>选择封面</legend>
+          <div class="edit-cover-options cover-options" id="edit-cover-options"></div>
+        </fieldset>
+        <button class="upload-submit" type="submit">保存修改 <span aria-hidden="true">↗</span></button>
+        <p class="upload-status" id="edit-status" role="status" aria-live="polite"></p>
+      </form>
+    </dialog>
+
+    <dialog class="upload-dialog" id="upload-dialog" aria-labelledby="upload-title">
+      <button class="dialog-close" id="upload-close" type="button" aria-label="关闭上传">关闭</button>
+      <div class="upload-copy">
+        <span class="upload-kicker">PRIVATE WORKSPACE</span>
+        <h2 id="upload-title">把新的故事<br /><em>放进来。</em></h2>
+        <p>上传后会自动生成适合网页展示的高质量 WebP。原图默认不会公开保存。</p>
+      </div>
+      <form class="upload-form" id="upload-form">
+        <label>项目标题<input name="title" required maxlength="80" placeholder="例如：潮汐之间" /></label>
+        <label>项目说明<textarea name="description" required maxlength="500" placeholder="写下这组照片从哪里开始。"></textarea></label>
+        <label>年份 / 类型<input name="meta" required maxlength="60" placeholder="纪实 / 2026" /></label>
+        <label>上传密钥（如果服务端已设置）<input name="uploadKey" type="password" autocomplete="off" /></label>
+        <label class="file-label">选择照片<input name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/tiff" multiple required /><small>单张最多 30MB，一次最多 20 张。请通过 npm start 启动后访问 localhost。</small></label>
+        <fieldset class="cover-picker" id="cover-picker" hidden>
+          <legend>选择封面</legend>
+          <p>点击一张照片作为作品入口封面。</p>
+          <div class="cover-options" id="cover-options"></div>
+        </fieldset>
+        <button class="upload-submit" type="submit">开始处理 <span aria-hidden="true">↗</span></button>
+        <p class="upload-status" id="upload-status" role="status" aria-live="polite"></p>
+      </form>
+    </dialog>
+
+    <script src="script.js"></script>
+  </body>
+</html>

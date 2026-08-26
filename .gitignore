@@ -1,0 +1,7 @@
+node_modules/
+.env
+UPLOAD_KEY=*
+assets/uploads/
+storage/originals/
+data/photos.json
+*.tmp
