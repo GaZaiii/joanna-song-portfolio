@@ -96,6 +96,15 @@ body.intro-revealed .site-shell, body.intro-complete .site-shell { opacity:1; }
 @media (max-width:760px) { .site-shell { padding:0 20px 28px; }.topbar { min-height:76px; }.profile { left:20px; bottom:34px; width:calc(100% - 40px); }.profile-copy h1 { font-size:42px; }.profile-copy>p { font-size:12px; max-width:340px; }.works { padding:70px 20px 40px; }.project-track { grid-auto-columns:76vw; }.project-card { min-height:260px; } }
 @media (prefers-reduced-motion:reduce) { .intro-wash,.site-shell { transition:none; } }
 
+/* Single palette: ivory paper and warm ink, with the film carrying the color. */
+body { background:linear-gradient(145deg,#f7f2e9 0%,#ece3d6 55%,#ded1c0 100%); }
+.intro-wash { background:linear-gradient(180deg,rgba(247,242,233,.04),rgba(247,242,233,.52)); }
+.topbar { color:#f7f2e9; border-bottom-color:rgba(247,242,233,.48); }
+.wordmark-copy strong,.wordmark-copy small,.upload-open { color:#f7f2e9; }
+.profile-copy h1,.profile-copy>p,.profile-meta,.profile-link { color:#f7f2e9; text-shadow:0 2px 18px rgba(16,28,48,.52); }
+.profile-copy h1 em,.profile-meta a,.profile-link span { color:#f7d9a5; }
+.works { background:linear-gradient(145deg,#f7f2e9 0%,#eee5d9 58%,#e2d5c4 100%); }
+
 /* Video-led layout: warm wall, oxblood lettering, deep navy wardrobe. */
 :root { --bg:#d9d6d0; --surface:#eeeae4; --surface-deep:#b9b5ad; --ink:#19283e; --muted:#e3dfd8; --accent:#922a21; --accent-ink:#f8f4ee; --gold:#d5bd8a; --line:rgba(248,244,238,.34); --visual-one:#1b3155; --visual-two:#922a21; --visual-three:#d8c6a0; }
 body[data-theme="darkroom"] { --bg:#18263c; --surface:#243754; --surface-deep:#334763; --ink:#f4eee5; --muted:#ded8cf; --accent:#b84736; --accent-ink:#f4eee5; --gold:#d1b379; --line:rgba(244,238,229,.3); --visual-one:#173052; --visual-two:#a23a2f; --visual-three:#c6af7c; }
