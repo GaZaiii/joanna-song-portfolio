@@ -200,22 +200,27 @@ const galleryProgress = document.querySelector('#gallery-progress');
 const galleryCount = document.querySelector('#gallery-count');
 const introStage = document.querySelector('#intro-stage');
 const introVideo = document.querySelector('#intro-video');
-const introSkip = document.querySelector('#intro-skip');
 let dragging = false;
 let dragStartX = 0;
 let dragScrollLeft = 0;
 
-function endIntro() {
+function revealIntro() {
   if (!introStage || !document.body.classList.contains('intro-active')) return;
   document.body.classList.remove('intro-active');
-  document.body.classList.add('intro-complete');
-  introStage.classList.add('is-finished');
-  if (introVideo) introVideo.pause();
+  document.body.classList.add('intro-revealed');
 }
 
+function endIntro() {
+  revealIntro();
+  document.body.classList.add('intro-complete');
+  introStage.classList.add('is-finished');
+}
+
+introVideo?.addEventListener('timeupdate', () => {
+  if (introVideo.currentTime >= 3) revealIntro();
+});
 introVideo?.addEventListener('ended', endIntro, { once: true });
-introVideo?.addEventListener('error', endIntro, { once: true });
-introSkip?.addEventListener('click', endIntro);
+introVideo?.addEventListener('error', revealIntro, { once: true });
 track.addEventListener('pointerdown', (event) => {
   dragging = true;
   dragStartX = event.clientX;
