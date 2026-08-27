@@ -41,7 +41,8 @@ function safeImagePath(path) {
 function setTheme(theme) {
   if (!themes[theme]) return;
   document.body.dataset.theme = theme;
-  document.querySelector('#theme-name').textContent = themes[theme];
+  const themeName = document.querySelector('#theme-name');
+  if (themeName) themeName.textContent = themes[theme];
   document.querySelectorAll('.theme-swatch').forEach((button) => {
     const isActive = button.dataset.theme === theme;
     button.classList.toggle('is-active', isActive);
