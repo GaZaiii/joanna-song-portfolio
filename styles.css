@@ -104,6 +104,20 @@ body { background:linear-gradient(145deg,#f7f2e9 0%,#ece3d6 55%,#ded1c0 100%); }
 .profile-copy h1,.profile-copy>p,.profile-meta,.profile-link { color:#f7f2e9; text-shadow:0 2px 18px rgba(16,28,48,.52); }
 .profile-copy h1 em,.profile-meta a,.profile-link span { color:#f7d9a5; }
 .works { background:linear-gradient(145deg,#f7f2e9 0%,#eee5d9 58%,#e2d5c4 100%); }
+.intro-audio { position:absolute; z-index:2; right:clamp(24px,6vw,92px); bottom:clamp(28px,6vh,72px); min-height:38px; padding:0 12px; border:1px solid rgba(247,242,233,.72); background:rgba(24,39,52,.26); color:#f7f2e9; cursor:pointer; font-size:10px; letter-spacing:.08em; opacity:0; pointer-events:none; transition:opacity 500ms ease,background 220ms ease; }
+body.intro-revealed .intro-audio,body.intro-complete .intro-audio { opacity:1; pointer-events:auto; }
+.intro-audio:hover,.intro-audio[aria-pressed="true"] { background:rgba(247,242,233,.2); }
+.dialog-tabs { display:flex; gap:18px; margin:0 0 18px; border-bottom:1px solid var(--line); }
+.dialog-tab { padding:0 0 10px; border:0; border-bottom:1px solid transparent; background:none; color:var(--muted); cursor:pointer; font-size:11px; }
+.dialog-tab.is-active { border-bottom-color:var(--accent); color:var(--accent); }
+.dialog-panel[hidden] { display:none; }
+.dialog-panel small { margin-top:18px; }
+.project-dialog:not(.showing-results) .dialog-visual,.project-dialog:not(.showing-results) .dialog-slideshow { opacity:.18; filter:grayscale(1); transition:opacity 300ms ease,filter 300ms ease; }
+.project-dialog.showing-results .dialog-visual,.project-dialog.showing-results .dialog-slideshow { opacity:1; filter:none; }
+body { background:linear-gradient(145deg,#fffaf2 0%,#f4eadb 54%,#e9dccb 100%); }
+.works { background:linear-gradient(145deg,#fffaf2 0%,#f4eadb 54%,#e8d8c4 100%); }
+@media (max-width:760px) { .intro-audio { right:20px; bottom:26px; }.dialog-tabs { margin-bottom:14px; } }
+@media (prefers-reduced-motion:reduce) { .intro-audio,.project-dialog .dialog-visual { transition:none; } }
 
 /* Video-led layout: warm wall, oxblood lettering, deep navy wardrobe. */
 :root { --bg:#d9d6d0; --surface:#eeeae4; --surface-deep:#b9b5ad; --ink:#19283e; --muted:#e3dfd8; --accent:#922a21; --accent-ink:#f8f4ee; --gold:#d5bd8a; --line:rgba(248,244,238,.34); --visual-one:#1b3155; --visual-two:#922a21; --visual-three:#d8c6a0; }

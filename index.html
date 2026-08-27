@@ -13,6 +13,7 @@
         <source src="assets/intro.mp4" type="video/mp4" />
       </video>
       <div class="intro-wash" aria-hidden="true"></div>
+      <button class="intro-audio" id="intro-audio" type="button" aria-label="播放视频声音" aria-pressed="false">声音 关</button>
     </section>
     <!--
       THESIS: 在一页内先认识摄影师，再用可拖拽的横向档案进入作品。
@@ -70,8 +71,12 @@
       <div class="dialog-copy">
         <span id="dialog-meta"></span>
         <h2 id="dialog-title"></h2>
-        <p id="dialog-description"></p>
-        <small>项目图片与完整策划内容待替换</small>
+        <div class="dialog-tabs" role="tablist" aria-label="项目内容">
+          <button class="dialog-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="planning-panel" data-panel="planning-panel">策划</button>
+          <button class="dialog-tab" type="button" role="tab" aria-selected="false" aria-controls="results-panel" data-panel="results-panel">拍摄结果</button>
+        </div>
+        <div id="planning-panel" class="dialog-panel" role="tabpanel"><p id="dialog-description"></p><small>从一个想法，到现场发生的变化。</small></div>
+        <div id="results-panel" class="dialog-panel" role="tabpanel" hidden><p>拍摄结果与现场照片。</p><small>向左浏览完整影像。</small></div>
         <div class="dialog-actions" id="dialog-actions" hidden>
           <button type="button" id="dialog-edit">编辑项目</button>
           <button type="button" id="dialog-delete">删除项目</button>

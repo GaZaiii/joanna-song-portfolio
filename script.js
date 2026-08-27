@@ -52,6 +52,13 @@ function setTheme(theme) {
 
 function openProject(project) {
   activeProject = project;
+  document.querySelectorAll('.dialog-tab').forEach((tab) => {
+    const active = tab.dataset.panel === 'planning-panel';
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.dialog-panel').forEach((panel) => { panel.hidden = panel.id !== 'planning-panel'; });
+  dialog.classList.remove('showing-results');
   activeImageIndex = Math.max(0, (project.images || []).findIndex((image) => image.imageUrl === project.image));
   renderProjectImage();
   dialogActions.hidden = !project.uploaded;
@@ -200,6 +207,7 @@ const galleryProgress = document.querySelector('#gallery-progress');
 const galleryCount = document.querySelector('#gallery-count');
 const introStage = document.querySelector('#intro-stage');
 const introVideo = document.querySelector('#intro-video');
+const introAudio = document.querySelector('#intro-audio');
 let dragging = false;
 let dragStartX = 0;
 let dragScrollLeft = 0;
@@ -216,11 +224,29 @@ function endIntro() {
   introStage.classList.add('is-finished');
 }
 
+introAudio?.addEventListener('click', () => {
+  introVideo.muted = !introVideo.muted;
+  introAudio.textContent = introVideo.muted ? '声音 关' : '声音 开';
+  introAudio.setAttribute('aria-label', introVideo.muted ? '播放视频声音' : '关闭视频声音');
+  introAudio.setAttribute('aria-pressed', String(!introVideo.muted));
+  if (!introVideo.muted) introVideo.play().catch(() => {});
+});
 introVideo?.addEventListener('timeupdate', () => {
   if (introVideo.currentTime >= 3) revealIntro();
 });
 introVideo?.addEventListener('ended', endIntro, { once: true });
 introVideo?.addEventListener('error', revealIntro, { once: true });
+document.querySelectorAll('.dialog-tab').forEach((tab) => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.dialog-tab').forEach((item) => {
+      const active = item === tab;
+      item.classList.toggle('is-active', active);
+      item.setAttribute('aria-selected', String(active));
+    });
+    document.querySelectorAll('.dialog-panel').forEach((panel) => { panel.hidden = panel.id !== tab.dataset.panel; });
+    dialog.classList.toggle('showing-results', tab.dataset.panel === 'results-panel');
+  });
+});
 track.addEventListener('pointerdown', (event) => {
   dragging = true;
   dragStartX = event.clientX;
