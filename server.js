@@ -15,6 +15,7 @@ const uploadDir = path.join(root, 'assets', 'uploads');
 const originalDir = path.join(root, 'storage', 'originals');
 const dataDir = path.join(root, 'data');
 const metadataPath = path.join(dataDir, 'photos.json');
+const portfolioPath = path.join(dataDir, 'portfolio.json');
 const uploadKey = process.env.UPLOAD_KEY || '';
 const maxFileSize = Number(process.env.MAX_FILE_SIZE_BYTES || 30 * 1024 * 1024);
 const r2 = process.env.R2_ENDPOINT && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY && process.env.R2_BUCKET
@@ -93,6 +94,16 @@ async function writePhotos(photos) {
   await fs.rename(tempPath, metadataPath);
 }
 
+async function readPortfolio() {
+  try { return JSON.parse(await fs.readFile(portfolioPath, 'utf8')); } catch { return []; }
+}
+
+async function writePortfolio(projects) {
+  const tempPath = `${portfolioPath}.${process.pid}.tmp`;
+  await fs.writeFile(tempPath, `${JSON.stringify(projects, null, 2)}\n`, 'utf8');
+  await fs.rename(tempPath, portfolioPath);
+}
+
 function sha256(value) { return crypto.createHash('sha256').update(value).digest('hex'); }
 function hmac(key, value) { return crypto.createHmac('sha256', key).update(value).digest(); }
 function encodedPath(key) { return `/${r2.bucket}/${key.split('/').map(encodeURIComponent).join('/')}`; }
@@ -135,7 +146,57 @@ function requireUploadKey(req, res, next) {
   return next();
 }
 
+function requireLocalEditor(req, res, next) {
+  const address = req.socket.remoteAddress || '';
+  if (process.env.NODE_ENV === 'production' || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address)) {
+    return problem(res, req, 404, 'Not found', '资源不存在。', 'NOT_FOUND');
+  }
+  return next();
+}
+
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+
+app.get('/api/portfolio', async (req, res, next) => {
+  try { return res.json(await readPortfolio()); } catch (error) { return next(error); }
+});
+
+app.put('/api/portfolio/layout', requireLocalEditor, async (req, res, next) => {
+  try {
+    const layout = req.body?.projects;
+    if (!Array.isArray(layout) || layout.length > 500) return problem(res, req, 422, 'Invalid layout', '作品编排数据无效。', 'INVALID_LAYOUT');
+    const current = await readPortfolio();
+    const currentById = new Map(current.map((project) => [project.id, project]));
+    if (layout.length !== current.length || layout.some((item) => !item || typeof item.id !== 'string' || !currentById.has(item.id))) {
+      return problem(res, req, 422, 'Invalid layout', '作品数量或编号不匹配，请刷新后再试。', 'INVALID_LAYOUT');
+    }
+    const seen = new Set();
+    const normalized = layout.map((item, order) => {
+      const project = currentById.get(item.id);
+      const focusX = Number(item.focusX);
+      const focusY = Number(item.focusY);
+      const imageUrls = new Set((project.images || []).map((image) => image.imageUrl));
+      const imageUrl = imageUrls.has(item.imageUrl) ? item.imageUrl : project.imageUrl;
+      const previewImages = Array.isArray(item.previewImages) ? item.previewImages : [];
+      const previewCount = Math.min(2, imageUrls.size);
+      if (seen.has(item.id) || previewImages.length !== previewCount || previewImages.some((url) => !imageUrls.has(url)) || !Number.isFinite(focusX) || !Number.isFinite(focusY) || focusX < 0 || focusX > 100 || focusY < 0 || focusY > 100) {
+        throw Object.assign(new Error('INVALID_LAYOUT'), { statusCode: 422 });
+      }
+      seen.add(item.id);
+      return { ...project, imageUrl, previewImages, focusX, focusY, order };
+    });
+    const featuredGroups = new Set();
+    normalized.forEach((project) => {
+      const key = `${project.group}/${project.relationship}`;
+      project.featured = !featuredGroups.has(key);
+      featuredGroups.add(key);
+    });
+    await writePortfolio(normalized);
+    return res.json(normalized);
+  } catch (error) {
+    if (error.statusCode === 422) return problem(res, req, 422, 'Invalid layout', '封面、小图或裁切位置无效，请刷新后再试。', 'INVALID_LAYOUT');
+    return next(error);
+  }
+});
 
 app.get('/api/photos', async (req, res, next) => {
   try { return res.json(await readPhotos()); } catch (error) { return next(error); }

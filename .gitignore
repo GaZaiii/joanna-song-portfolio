@@ -4,4 +4,5 @@ UPLOAD_KEY=*
 assets/uploads/
 storage/originals/
 data/photos.json
+作品集照片/
 *.tmp

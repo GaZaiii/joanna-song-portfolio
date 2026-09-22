@@ -1,19 +1,7 @@
-// 内容管理区：替换这些项目标题、说明与本地图片路径即可。
-const projects = [
-  { title: '潮汐之间', meta: '纪实 / 2025—26', description: '关于沿海家庭、反复告别，以及回到同一个地方时看见的变化。', image: '', color: 'var(--visual-one)', shape: 'var(--visual-two)' },
-  { title: '午后两点', meta: '肖像 / 2024', description: '一组关于女性身体与日常空间的肖像实验，光线是唯一的叙述者。', image: '', color: 'var(--visual-two)', shape: 'var(--visual-three)' },
-  { title: '周末市场', meta: '纪实 / 2023', description: '在城市最嘈杂的地方，寻找没有被安排过的亲密时刻。', image: '', color: 'var(--visual-three)', shape: 'var(--visual-one)' },
-  { title: '山间来信', meta: '自然 / 2023', description: '关于短暂停留、天气和那些无法被带走的景色。', image: '', color: 'var(--visual-one)', shape: 'var(--visual-three)' },
-];
-
-const themes = {
-  paper: '藏馆象牙',
-  darkroom: '暗房苔绿',
-  midnight: '午夜海军蓝',
-  mist: '酒红雾棕',
-};
+const projects = [];
 
 const track = document.querySelector('#project-track');
+const chapterNav = document.querySelector('#chapter-nav');
 const dialog = document.querySelector('#project-dialog');
 const dialogVisual = document.querySelector('#dialog-visual');
 const uploadDialog = document.querySelector('#upload-dialog');
@@ -28,27 +16,24 @@ const editStatus = document.querySelector('#edit-status');
 const slideshow = document.querySelector('#dialog-slideshow');
 const dialogCounter = document.querySelector('#dialog-counter');
 const dialogActions = document.querySelector('#dialog-actions');
+const uploadOpen = document.querySelector('#upload-open');
+const localHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const selectedByRelationship = new Map();
 let activeProject = null;
 let activeImageIndex = 0;
 let coverIndex = 0;
+let localEditor = false;
+let layoutDirty = false;
+
+function clampedPercent(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(100, Math.max(0, number)) : 50;
+}
 
 function safeImagePath(path) {
   if (!path || /^(?:[a-z]+:|\/\/|\.\.\/?)/i.test(path)) return '';
   const normalized = path.replace(/["'\\()?#]/g, '');
-  return normalized.startsWith('assets/images/') || normalized.startsWith('/uploads/') ? normalized : '';
-}
-
-function setTheme(theme) {
-  if (!themes[theme]) return;
-  document.body.dataset.theme = theme;
-  const themeName = document.querySelector('#theme-name');
-  if (themeName) themeName.textContent = themes[theme];
-  document.querySelectorAll('.theme-swatch').forEach((button) => {
-    const isActive = button.dataset.theme === theme;
-    button.classList.toggle('is-active', isActive);
-    button.setAttribute('aria-pressed', String(isActive));
-  });
-  try { localStorage.setItem('portfolio-theme', theme); } catch (_) { /* Storage may be disabled. */ }
+  return normalized.startsWith('assets/images/') || normalized.startsWith('assets/uploads/') || normalized.startsWith('/uploads/') ? normalized : '';
 }
 
 function openProject(project) {
@@ -62,7 +47,7 @@ function openProject(project) {
   dialog.classList.remove('showing-results');
   activeImageIndex = Math.max(0, (project.images || []).findIndex((image) => image.imageUrl === project.image));
   renderProjectImage();
-  dialogActions.hidden = !project.uploaded;
+  dialogActions.hidden = !localEditor || !project.uploaded;
   slideshow.hidden = !project.images?.length || project.images.length < 2;
   if (project.images?.length > 1) dialogCounter.textContent = `${activeImageIndex + 1} / ${project.images.length}`;
   document.querySelector('#dialog-meta').textContent = project.meta;
@@ -82,74 +67,339 @@ function renderProjectImage() {
   if (activeProject.images?.length > 1) dialogCounter.textContent = `${activeImageIndex + 1} / ${activeProject.images.length}`;
 }
 
-function applyProjectVisual(card, project) {
+function applyProjectVisual(card, visual, project) {
   const imagePath = safeImagePath(project.image);
   if (!imagePath) return;
   card.classList.add('has-image');
-  card.style.backgroundImage = `url("${imagePath}")`;
+  visual.classList.add('has-image');
+  const image = document.createElement('img');
+  image.src = imagePath;
+  image.alt = '';
+  image.loading = 'lazy';
+  image.decoding = 'async';
+  image.style.objectPosition = `${project.focusX}% ${project.focusY}%`;
+  visual.append(image);
 }
 
-function appendUploadedProjects(items) {
+function getPreviewImages(project) {
+  const available = (project.images || []).map((image) => image.imageUrl).filter(Boolean);
+  const selected = (project.previewImages || []).filter((url, index, items) => available.includes(url) && items.indexOf(url) === index);
+  return [...selected, ...available.filter((url) => url !== project.image && !selected.includes(url))].slice(0, 2);
+}
+
+function appendProjects(items, uploaded) {
   items.forEach((item) => {
-    projects.unshift({
+    if (projects.some((project) => project.title === item.title && project.meta === item.meta)) return;
+    const project = {
       id: item.id,
-      uploaded: true,
+      uploaded,
+      group: item.group || (item.meta?.startsWith('写真') ? '个人写真' : '其他作品'),
+      relationship: item.relationship || '记录',
+      featured: item.featured,
       title: item.title,
       meta: item.meta,
       description: item.description,
+      note: item.note || '创作手记待补充。',
       image: item.imageUrl,
       images: item.images || [],
+      previewImages: Array.isArray(item.previewImages) ? item.previewImages.slice(0, 2) : [],
+      order: Number.isInteger(item.order) ? item.order : projects.length,
+      focusX: clampedPercent(item.focusX),
+      focusY: clampedPercent(item.focusY),
       color: 'var(--visual-one)',
-      shape: 'var(--visual-two)',
-    });
+    };
+    project.previewImages = getPreviewImages(project);
+    projects.push(project);
   });
+}
+
+function markLayoutDirty() {
+  layoutDirty = true;
+  document.querySelectorAll('.layout-status').forEach((status) => { status.textContent = '尚未保存'; });
+}
+
+function moveProject(project, siblings, direction) {
+  const sibling = siblings[siblings.indexOf(project) + direction];
+  if (!sibling) return;
+  const from = projects.indexOf(project);
+  const to = projects.indexOf(sibling);
+  [projects[from], projects[to]] = [projects[to], projects[from]];
+  projects.filter((item) => !item.uploaded).forEach((item, order) => { item.order = order; });
+  selectedByRelationship.set(`${project.group}/${project.relationship}`, project.id);
+  markLayoutDirty();
+  renderProjects();
+}
+
+async function saveLayout(button) {
+  button.disabled = true;
+  document.querySelectorAll('.layout-status').forEach((status) => { status.textContent = '正在保存……'; });
+  try {
+    const body = {
+      projects: projects.filter((project) => !project.uploaded).map((project) => ({
+        id: project.id,
+        imageUrl: project.image,
+        focusX: project.focusX,
+        focusY: project.focusY,
+        previewImages: project.previewImages,
+      })),
+    };
+    const response = await fetch('/api/portfolio/layout', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || '保存失败，请稍后重试。');
+    layoutDirty = false;
+    document.querySelectorAll('.layout-status').forEach((status) => { status.textContent = '已写入部署文件'; });
+  } catch (error) {
+    document.querySelectorAll('.layout-status').forEach((status) => { status.textContent = error.message; });
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function createLayoutEditor(project, visual, process) {
+  const editor = document.createElement('details');
+  editor.className = 'local-layout-editor';
+  const summary = document.createElement('summary');
+  summary.textContent = '本地调整';
+  const controls = document.createElement('div');
+  controls.className = 'layout-controls';
+  const coverLabel = document.createElement('label');
+  coverLabel.textContent = '预览照片';
+  const cover = document.createElement('select');
+  (project.images || []).forEach((image, index) => {
+    const option = document.createElement('option');
+    option.value = image.imageUrl;
+    option.textContent = `第 ${String(index + 1).padStart(2, '0')} 张`;
+    option.selected = image.imageUrl === project.image;
+    cover.append(option);
+  });
+  cover.addEventListener('change', () => {
+    project.image = cover.value;
+    const preview = visual.querySelector('img');
+    if (preview) preview.src = safeImagePath(project.image);
+    markLayoutDirty();
+  });
+  coverLabel.append(cover);
+  const previewSelects = [];
+  getPreviewImages(project).forEach((selectedImage, slot) => {
+    const label = document.createElement('label');
+    label.textContent = `小图 ${slot + 1}`;
+    const select = document.createElement('select');
+    select.className = 'layout-thumb-select';
+    (project.images || []).forEach((image, index) => {
+      const option = document.createElement('option');
+      option.value = image.imageUrl;
+      option.textContent = `第 ${String(index + 1).padStart(2, '0')} 张`;
+      option.selected = image.imageUrl === selectedImage;
+      select.append(option);
+    });
+    select.addEventListener('change', () => {
+      project.previewImages[slot] = select.value;
+      const thumbnail = process.querySelectorAll('img')[slot];
+      if (thumbnail) thumbnail.src = safeImagePath(select.value);
+      markLayoutDirty();
+    });
+    previewSelects.push(label);
+    label.append(select);
+  });
+  const range = (labelText, property) => {
+    const label = document.createElement('label');
+    label.textContent = labelText;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = '0';
+    input.max = '100';
+    input.value = String(project[property]);
+    input.addEventListener('input', () => {
+      project[property] = Number(input.value);
+      const preview = visual.querySelector('img');
+      if (preview) preview.style.objectPosition = `${project.focusX}% ${project.focusY}%`;
+      markLayoutDirty();
+    });
+    label.append(input);
+    return label;
+  };
+  const save = document.createElement('button');
+  save.className = 'layout-save';
+  save.type = 'button';
+  save.textContent = '保存到部署文件';
+  save.addEventListener('click', () => saveLayout(save));
+  const status = document.createElement('p');
+  status.className = 'layout-status';
+  status.setAttribute('role', 'status');
+  status.textContent = layoutDirty ? '尚未保存' : '调整只在本机显示';
+  controls.append(coverLabel, ...previewSelects, range('水平焦点', 'focusX'), range('垂直焦点', 'focusY'), save, status);
+  editor.append(summary, controls);
+  return editor;
 }
 
 function createProjectCard(project, index) {
   const card = document.createElement('article');
   card.className = 'project-card';
-  card.tabIndex = 0;
+  if (index % 2) card.classList.add('is-reverse');
+  card.id = `project-${project.id || index + 1}`;
   card.style.setProperty('--card-index', index);
   card.style.setProperty('--card-color', project.color);
-  card.style.setProperty('--card-shape', project.shape);
-  applyProjectVisual(card, project);
-  card.setAttribute('aria-label', `打开项目：${project.title}`);
-  card.addEventListener('pointermove', (event) => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || event.pointerType === 'touch') return;
-    const rect = card.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
-    card.style.setProperty('--magnet-x', `${x * 9}px`);
-    card.style.setProperty('--magnet-y', `${y * 7}px`);
-    card.style.setProperty('--tilt-x', `${x * 8}deg`);
-    card.style.setProperty('--tilt-y', `${y * -8}deg`);
-    card.style.setProperty('--shine-x', `${(x + 0.5) * 100}%`);
-    card.style.setProperty('--shine-y', `${(y + 0.5) * 100}%`);
-    card.style.setProperty('--shine-opacity', '1');
-  });
-  card.addEventListener('pointerleave', () => {
-    card.style.setProperty('--magnet-x', '0px');
-    card.style.setProperty('--magnet-y', '0px');
-    card.style.setProperty('--tilt-x', '0deg');
-    card.style.setProperty('--tilt-y', '0deg');
-    card.style.setProperty('--shine-opacity', '0');
-  });
 
+  const visual = document.createElement('div');
+  visual.className = 'project-visual';
+  visual.dataset.index = String(index + 1).padStart(2, '0');
+  visual.style.backgroundColor = project.color;
+  visual.setAttribute('role', 'img');
+  visual.setAttribute('aria-label', `${project.title}项目封面${project.image ? '' : '占位'}`);
+  applyProjectVisual(card, visual, project);
+
+  const frameLabel = document.createElement('span');
+  frameLabel.className = 'project-frame-label';
+  frameLabel.textContent = `IMAGE ${String(index + 1).padStart(2, '0')}${project.image ? '' : ' / 待上传'}`;
+  visual.append(frameLabel);
+
+  const copy = document.createElement('div');
+  copy.className = 'project-card-copy';
   const number = document.createElement('span');
+  number.className = 'project-number';
   number.textContent = String(index + 1).padStart(2, '0');
-  const title = document.createElement('strong');
+  const title = document.createElement('h4');
   title.textContent = project.title;
   const meta = document.createElement('small');
   meta.textContent = project.meta;
-  card.append(number, title, meta);
-  card.addEventListener('click', () => openProject(project));
-  card.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openProject(project); } });
+  const summaryLabel = document.createElement('span');
+  summaryLabel.className = 'project-summary-label';
+  summaryLabel.textContent = '项目摘要';
+  const noteLabel = document.createElement('span');
+  noteLabel.className = 'project-note-label';
+  noteLabel.textContent = '创作手记';
+  const description = document.createElement('p');
+  description.textContent = project.description;
+  const note = document.createElement('p');
+  note.className = 'project-note';
+  note.textContent = project.note || '创作手记待补充。';
+  const process = document.createElement('div');
+  process.className = 'project-process';
+  project.previewImages = getPreviewImages(project);
+  project.previewImages.forEach((imageUrl, imageIndex) => {
+    const imagePath = safeImagePath(imageUrl);
+    if (!imagePath) return;
+    const sample = document.createElement('img');
+    sample.src = imagePath;
+    sample.alt = `${project.title}过程照片 ${imageIndex + 1}`;
+    sample.loading = 'lazy';
+    sample.decoding = 'async';
+    process.append(sample);
+  });
+  const action = document.createElement('button');
+  action.className = 'project-link';
+  action.type = 'button';
+  action.textContent = '继续阅读这一章';
+  action.addEventListener('click', () => openProject(project));
+  copy.append(number, title, meta, summaryLabel, description, noteLabel, note, process, action);
+  if (localEditor && !project.uploaded) copy.append(createLayoutEditor(project, visual, process));
+  card.append(visual, copy);
   return card;
 }
 
 function renderProjects() {
-  track.replaceChildren(...projects.map(createProjectCard));
-  requestAnimationFrame(() => track.dispatchEvent(new Event('scroll')));
+  const grouped = new Map();
+  projects.forEach((project) => {
+    const rawGroup = project.group || project.meta?.split('/')[0].trim() || '其他作品';
+    const group = rawGroup === '写真' ? '个人写真' : rawGroup;
+    const relationship = project.relationship || '记录';
+    if (!grouped.has(group)) grouped.set(group, new Map());
+    if (!grouped.get(group).has(relationship)) grouped.get(group).set(relationship, []);
+    grouped.get(group).get(relationship).push(project);
+  });
+  const content = [];
+  let projectIndex = 0;
+  [...grouped].forEach(([group, relationships], groupIndex) => {
+    const groupCount = [...relationships.values()].reduce((total, items) => total + items.length, 0);
+    const marker = document.createElement('div');
+    marker.className = 'project-group';
+    marker.id = `project-group-${groupIndex + 1}`;
+    marker.setAttribute('role', 'separator');
+    marker.setAttribute('aria-label', `${group}，${groupCount} 组作品`);
+    const title = document.createElement('span');
+    title.textContent = group;
+    const count = document.createElement('small');
+    count.textContent = `${groupCount} 组`;
+    marker.append(title, count);
+    content.push(marker);
+    relationships.forEach((items, relationship) => {
+      const selectionKey = `${group}/${relationship}`;
+      let selected = items.find((project) => project.id === selectedByRelationship.get(selectionKey)) || items.find((project) => project.featured) || items[0];
+      selectedByRelationship.set(selectionKey, selected.id);
+      const previewIndex = projectIndex++;
+      let preview = createProjectCard(selected, previewIndex);
+      const directory = document.createElement('section');
+      directory.className = 'project-directory';
+      const heading = document.createElement('h3');
+      heading.textContent = relationship === '记录' ? group : `${group} · ${relationship}`;
+      const list = document.createElement('div');
+      list.className = 'project-directory-list';
+      let orderButtons = [];
+      const updateOrderButtons = () => {
+        const selectedIndex = items.indexOf(selected);
+        orderButtons.forEach((button, index) => { button.disabled = !items[selectedIndex + (index ? 1 : -1)]; });
+      };
+      items.forEach((project) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = project.title;
+        const active = project === selected;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+        button.addEventListener('click', () => {
+          if (project === selected) return;
+          selected = project;
+          selectedByRelationship.set(selectionKey, project.id);
+          list.querySelectorAll('button').forEach((item) => {
+            const itemActive = item === button;
+            item.classList.toggle('is-active', itemActive);
+            item.setAttribute('aria-pressed', String(itemActive));
+          });
+          updateOrderButtons();
+          const nextPreview = createProjectCard(project, previewIndex);
+          preview.replaceWith(nextPreview);
+          preview = nextPreview;
+        });
+        list.append(button);
+      });
+      directory.append(heading, list);
+      if (localEditor) {
+        const order = document.createElement('div');
+        order.className = 'directory-order';
+        const label = document.createElement('span');
+        label.textContent = '调整当前导览';
+        orderButtons = [-1, 1].map((direction) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = direction < 0 ? '向前移动' : '向后移动';
+          button.addEventListener('click', () => moveProject(selected, items, direction));
+          order.append(button);
+          return button;
+        });
+        order.prepend(label);
+        const save = document.createElement('button');
+        save.className = 'directory-save';
+        save.type = 'button';
+        save.textContent = '保存顺序';
+        save.addEventListener('click', () => saveLayout(save));
+        const status = document.createElement('p');
+        status.className = 'layout-status';
+        status.setAttribute('role', 'status');
+        status.textContent = layoutDirty ? '尚未保存' : '仅本机可编辑';
+        order.append(save, status);
+        updateOrderButtons();
+        directory.append(order);
+      }
+      content.push(directory, preview);
+    });
+  });
+  track.replaceChildren(...content);
+  chapterNav?.replaceChildren(...[...grouped].map(([group], index) => {
+    const link = document.createElement('a');
+    link.href = `#project-group-${index + 1}`;
+    link.textContent = group;
+    return link;
+  }));
 }
 
 function openEdit(project) {
@@ -185,58 +435,102 @@ async function deleteProject(project) {
   } catch (error) { window.alert(error.message); }
 }
 
-renderProjects();
-
 async function loadUploadedProjects() {
   try {
-    const response = await fetch('/api/photos');
-    if (!response.ok) return;
-    const items = await response.json();
-    if (!Array.isArray(items) || items.length === 0) return;
-    appendUploadedProjects(items);
-    renderProjects();
+    let response = await fetch('/api/photos');
+    let staticFallback = false;
+    if (!response.ok) {
+      response = await fetch('data/photos.json');
+      staticFallback = true;
+    }
+    if (!response.ok) return [];
+    let items = await response.json();
+    if (!Array.isArray(items)) return [];
+    if (staticFallback) {
+      items = items.map((item) => ({
+        ...item,
+        imageUrl: item.imageUrl?.replace(/^\/uploads\//, 'assets/uploads/'),
+        images: (item.images || []).map((image) => ({ ...image, imageUrl: image.imageUrl?.replace(/^\/uploads\//, 'assets/uploads/') })),
+      }));
+    }
+    return items;
   } catch (_) {
-    // Opening index.html directly has no API; the static project cards still work.
+    return [];
   }
 }
 
-document.querySelectorAll('.theme-swatch').forEach((button) => {
-  button.addEventListener('click', () => setTheme(button.dataset.theme));
-});
-const galleryNext = document.querySelector('#gallery-next');
-const galleryProgress = document.querySelector('#gallery-progress');
-const galleryCount = document.querySelector('#gallery-count');
+async function loadProjects() {
+  try {
+    let libraryResponse = await fetch('/api/portfolio');
+    if (localHost && libraryResponse.ok) {
+      localEditor = true;
+      uploadOpen.hidden = false;
+    }
+    if (!libraryResponse.ok) {
+      libraryResponse = await fetch('data/portfolio.json');
+    }
+    const uploaded = await loadUploadedProjects();
+    const library = libraryResponse.ok ? await libraryResponse.json() : [];
+    appendProjects(Array.isArray(library) ? library : [], false);
+    appendProjects(uploaded, true);
+    const featuredGroups = new Set();
+    projects.forEach((project) => {
+      const key = `${project.group}/${project.relationship}`;
+      project.featured = !featuredGroups.has(key);
+      featuredGroups.add(key);
+    });
+    renderProjects();
+  } catch (_) {
+    renderProjects();
+  }
+}
+
 const introStage = document.querySelector('#intro-stage');
 const introVideo = document.querySelector('#intro-video');
-const introAudio = document.querySelector('#intro-audio');
-let dragging = false;
-let dragStartX = 0;
-let dragScrollLeft = 0;
-
-function revealIntro() {
-  if (!introStage || !document.body.classList.contains('intro-active')) return;
-  document.body.classList.remove('intro-active');
-  document.body.classList.add('intro-revealed');
-}
+const introStatus = document.querySelector('#intro-status');
+const siteContent = document.querySelector('#site-content');
+let introFinished = false;
 
 function endIntro() {
-  revealIntro();
-  document.body.classList.add('intro-complete');
-  introStage.classList.add('is-finished');
+  if (introFinished || !introStage) return;
+  introFinished = true;
+  document.body.classList.remove('intro-active');
+  document.body.classList.add('intro-exiting');
+  introStage.classList.add('is-exiting');
+  introStage.setAttribute('inert', '');
+  introStage.setAttribute('aria-hidden', 'true');
+  siteContent?.removeAttribute('inert');
+  siteContent?.setAttribute('aria-hidden', 'false');
+  if (introStatus) introStatus.textContent = '序章播放完毕，主页已显示';
+
+  const exitDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 950;
+  window.setTimeout(() => {
+    introStage.classList.remove('is-exiting');
+    introStage.classList.add('is-background');
+    document.body.classList.remove('intro-exiting', 'intro-titled');
+    document.body.classList.add('intro-complete');
+  }, exitDelay);
 }
 
-introAudio?.addEventListener('click', () => {
-  introVideo.muted = !introVideo.muted;
-  introAudio.textContent = introVideo.muted ? '声音 关' : '声音 开';
-  introAudio.setAttribute('aria-label', introVideo.muted ? '播放视频声音' : '关闭视频声音');
-  introAudio.setAttribute('aria-pressed', String(!introVideo.muted));
-  if (!introVideo.muted) introVideo.play().catch(() => {});
-});
+function startIntro() {
+  if (!introVideo) return;
+  introVideo.muted = false;
+  introVideo.play()
+    .catch(() => {
+      introVideo.muted = true;
+      introVideo.play().catch(endIntro);
+    });
+}
+
+startIntro();
+
 introVideo?.addEventListener('timeupdate', () => {
-  if (introVideo.currentTime >= 3) revealIntro();
+  const duration = Number.isFinite(introVideo.duration) ? introVideo.duration : 5;
+  const progress = Math.min(introVideo.currentTime / duration, 1);
+  if (progress >= 0.46) document.body.classList.add('intro-titled');
 });
 introVideo?.addEventListener('ended', endIntro, { once: true });
-introVideo?.addEventListener('error', revealIntro, { once: true });
+introVideo?.addEventListener('error', endIntro, { once: true });
 document.querySelectorAll('.dialog-tab').forEach((tab) => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.dialog-tab').forEach((item) => {
@@ -248,30 +542,6 @@ document.querySelectorAll('.dialog-tab').forEach((tab) => {
     dialog.classList.toggle('showing-results', tab.dataset.panel === 'results-panel');
   });
 });
-track.addEventListener('pointerdown', (event) => {
-  dragging = true;
-  dragStartX = event.clientX;
-  dragScrollLeft = track.scrollLeft;
-  track.classList.add('is-dragging');
-  track.setPointerCapture(event.pointerId);
-});
-
-track.addEventListener('pointermove', (event) => {
-  if (!dragging) return;
-  track.scrollLeft = dragScrollLeft - (event.clientX - dragStartX) * 1.15;
-});
-track.addEventListener('pointerup', () => { dragging = false; track.classList.remove('is-dragging'); });
-track.addEventListener('pointercancel', () => { dragging = false; track.classList.remove('is-dragging'); });
-track.addEventListener('scroll', () => {
-  const max = track.scrollWidth - track.clientWidth;
-  const ratio = max > 0 ? track.scrollLeft / max : 0;
-  galleryProgress.style.transform = `scaleX(${Math.max(0.25, ratio * 0.75 + 0.25)})`;
-  const total = projects.length || 1;
-  const visible = Math.min(total, Math.max(1, Math.round(track.clientWidth / 260)));
-  const start = Math.min(total, Math.floor(ratio * Math.max(0, total - visible)) + 1);
-  galleryCount.textContent = `${String(start).padStart(2, '0')} — ${String(Math.min(total, start + visible - 1)).padStart(2, '0')}`;
-});
-galleryNext.addEventListener('click', () => track.scrollBy({ left: track.clientWidth * 0.72, behavior: 'smooth' }));
 window.addEventListener('scroll', () => {
   document.documentElement.style.setProperty('--scroll-depth', String(Math.min(window.scrollY, 900) * 0.06));
 }, { passive: true });
@@ -289,7 +559,7 @@ document.querySelector('#dialog-next').addEventListener('click', () => {
 });
 document.querySelector('#dialog-edit').addEventListener('click', () => openEdit(activeProject));
 document.querySelector('#dialog-delete').addEventListener('click', () => deleteProject(activeProject));
-document.querySelector('#upload-open').addEventListener('click', () => uploadDialog.showModal());
+uploadOpen.addEventListener('click', () => uploadDialog.showModal());
 document.querySelector('#upload-close').addEventListener('click', () => uploadDialog.close());
 uploadDialog.addEventListener('click', (event) => { if (event.target === uploadDialog) uploadDialog.close(); });
 document.querySelector('#edit-close').addEventListener('click', () => editDialog.close());
@@ -371,7 +641,4 @@ uploadForm.addEventListener('submit', async (event) => {
   }
 });
 
-let savedTheme = 'paper';
-try { savedTheme = localStorage.getItem('portfolio-theme') || 'paper'; } catch (_) { /* Use default. */ }
-setTheme(savedTheme);
-loadUploadedProjects();
+loadProjects();

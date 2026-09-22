@@ -8,29 +8,37 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body data-theme="paper" class="intro-active">
-    <section class="intro-stage" id="intro-stage" aria-label="Joanna Song 影像序章">
-      <video id="intro-video" class="intro-video" autoplay muted playsinline preload="auto">
-        <source src="assets/intro.mp4" type="video/mp4" />
-      </video>
-      <div class="intro-wash" aria-hidden="true"></div>
-      <button class="intro-audio" id="intro-audio" type="button" aria-label="播放视频声音" aria-pressed="false">声音 关</button>
-    </section>
     <!--
-      THESIS: 在一页内先认识摄影师，再用可拖拽的横向档案进入作品。
-      OWN-WORLD: 私人藏馆档案页，墨绿、象牙、古铜金与酒红构成一张有历史感的摄影联络表。
-      STORY: 访客看见摄影师、理解关注的主题、选择一个项目并联系合作。
-      FIRST VIEWPORT: 顶部身份与主题色，中央头像和介绍，底部横向作品入口。
-      FORM: private image archive, direction seed 01e8fea4 candidate 6; signature interaction is draggable gallery browsing plus project reveal.
+      THESIS: 影片仍先于主页；作品区读起来像一本摄影集，拒绝彩色卡片网格。
+      OWN-WORLD: 米白纸面、暖黑墨色、砖红索引和赭石焦点；真实影像、细线页码与编辑手记共用同一个平面。
+      STORY: 访客看完 Joanna 的序章后，从个人介绍直接进入双页章回，一章一章地看完影像与创作手记。
+      FIRST VIEWPORT: 作品首章接近满屏，主图占左侧五分之三，右侧排标题、类型、手记和过程小样；下一章反向排列。
+      FORM: Diptych Journal, position 7 in the ordered structure list, surface seed 4bef59d5; the signature interaction is one quiet chapter reveal as each diptych enters.
       FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
     -->
-    <main class="site-shell">
+    <section class="intro-stage" id="intro-stage" aria-label="Joanna Song 影像序章">
+      <video id="intro-video" class="intro-video" autoplay playsinline preload="auto">
+        <source src="assets/intro.mp4" type="video/mp4" />
+      </video>
+      <div class="intro-shade" aria-hidden="true"></div>
+      <header class="intro-meta" aria-hidden="true">
+        <span>JOANNA SONG / PHOTOGRAPHER</span>
+      </header>
+      <div class="intro-title" aria-hidden="true">
+        <span>J</span><span>O</span><span>A</span><span>N</span><span>N</span><span>A</span>
+      </div>
+      <p class="sr-only" id="intro-status" aria-live="polite">序章视频播放中</p>
+    </section>
+
+    <div class="site-content" id="site-content" inert aria-hidden="true">
+      <main class="site-shell">
       <header class="topbar">
         <a class="wordmark" href="mailto:JoannaSoong@outlook.com" aria-label="发送邮件给 Joanna Song">
           <span class="wordmark-mark">JS</span>
           <span class="wordmark-copy"><strong>JOANNA SONG</strong><small>PRIVATE IMAGE ARCHIVE</small></span>
         </a>
 
-        <button class="upload-open" id="upload-open" type="button"><span>管理档案</span><b aria-hidden="true">↗</b></button>
+        <button class="upload-open" id="upload-open" type="button" hidden><span>管理档案</span></button>
       </header>
 
       <section class="profile" aria-labelledby="profile-title">
@@ -46,35 +54,30 @@
           <span>肖像 · 纪实 · 艺术项目</span>
           <a href="mailto:JoannaSoong@outlook.com">JoannaSoong@outlook.com</a>
         </div>
-        <a class="profile-link" href="#planning">进入策划与作品 <span aria-hidden="true">↓</span></a>
+        <a class="profile-link" href="#works">进入双页章回</a>
         </div>
       </section>
-    </main>
+      </main>
 
-    <section class="planning-module" id="planning" aria-labelledby="planning-title">
-      <div class="module-label">01 / 策划</div>
-      <div>
-        <h2 id="planning-title">先让一个想法<br /><em>找到它的现场。</em></h2>
-        <p>每组影像从一个问题开始：关于关系、时间，或某个瞬间为什么值得被留下。这里记录我如何观察、靠近，并把计划交给现场。</p>
-      </div>
-    </section>
-
-    <section class="works" id="works" aria-labelledby="works-title">
+      <section class="works" id="works" aria-labelledby="works-title">
       <div class="works-heading">
-        <div><span class="module-label">02 / 作品集</span><h2 id="works-title">选择一个故事</h2></div>
-        <div class="works-tools"><p id="gallery-hint">拖动或滚动浏览</p><button type="button" id="gallery-next" aria-label="浏览下一个作品">→</button></div>
+        <h2 id="works-title">双页章回 <small>Diptych Journal</small></h2>
+        <div class="works-heading-copy">
+          <p>按个人写真、毕业照与订婚记录编排。选择项目名称切换预览，点击继续阅读进入完整组照。</p>
+          <nav class="chapter-nav" id="chapter-nav" aria-label="作品章节"></nav>
+        </div>
       </div>
-      <div class="project-track" id="project-track"></div>
-      <div class="gallery-status"><span id="gallery-count">01 — 04</span><span class="gallery-line"><i id="gallery-progress"></i></span><span>ARCHIVE / 2026</span></div>
-    </section>
+      <div class="project-index" id="project-track"></div>
+      </section>
+    </div>
 
     <dialog class="project-dialog" id="project-dialog" aria-labelledby="dialog-title">
       <button class="dialog-close" type="button" aria-label="关闭项目">关闭</button>
       <div class="dialog-visual" id="dialog-visual" role="img"></div>
       <div class="dialog-slideshow" id="dialog-slideshow" hidden>
-        <button type="button" id="dialog-prev" aria-label="上一张照片">←</button>
+        <button type="button" id="dialog-prev" aria-label="上一张照片">上一张</button>
         <span id="dialog-counter" aria-live="polite"></span>
-        <button type="button" id="dialog-next" aria-label="下一张照片">→</button>
+        <button type="button" id="dialog-next" aria-label="下一张照片">下一张</button>
       </div>
       <div class="dialog-copy">
         <span id="dialog-meta"></span>
@@ -106,7 +109,7 @@
           <legend>选择封面</legend>
           <div class="edit-cover-options cover-options" id="edit-cover-options"></div>
         </fieldset>
-        <button class="upload-submit" type="submit">保存修改 <span aria-hidden="true">↗</span></button>
+        <button class="upload-submit" type="submit">保存修改</button>
         <p class="upload-status" id="edit-status" role="status" aria-live="polite"></p>
       </form>
     </dialog>
@@ -129,7 +132,7 @@
           <p>点击一张照片作为作品入口封面。</p>
           <div class="cover-options" id="cover-options"></div>
         </fieldset>
-        <button class="upload-submit" type="submit">开始处理 <span aria-hidden="true">↗</span></button>
+        <button class="upload-submit" type="submit">开始处理</button>
         <p class="upload-status" id="upload-status" role="status" aria-live="polite"></p>
       </form>
     </dialog>
